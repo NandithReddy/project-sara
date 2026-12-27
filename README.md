@@ -46,7 +46,7 @@ more than one caller in ten with no answer at all.
    third of the wait (256 vs 800ms). Through a real recogniser on
    phone audio it interrupts 20.2% — worse than the timer. The text
    model is the only system built here that interrupts less than the timer
-   there (10.1% vs 17.2%), and it leaves 34.3% of
+   there (10.1% vs 17.2%), and it leaves 33.3% of
    callers waiting out the timeout, so it is not something to ship.
 3. **Deepgram Flux is the best system measured on phone audio, and nothing
    here beats it on all three counts.** 9.6% interruptions, 12.1%
@@ -89,7 +89,7 @@ wideband audio, the best case. **Phone:** a real streaming recogniser on
 | punctuation heuristic, bare | 24.7% | 6.6% | 96 ms |
 | **punctuation + 200ms silence gate** | 11.1% | 9.1% | 256 ms |
 | text model v1.1 (bert-mini), bare | 15.7% | 58.1% | 2000 ms |
-| text model v1.1 + 200ms gate, p≥0.3 | 7.6% | 44.9% | 352 ms |
+| text model v1.1 + 200ms gate, p≥0.3 | 7.6% | 46.0% | 704 ms |
 | prosody classifier + gate, p≥0.5 | 24.7% | 9.6% | 256 ms |
 | prosody + text + gate, p≥0.5 | 23.7% | 12.1% | 256 ms |
 | Deepgram Flux, as shipped *(own recogniser, same audio)* | 7.6% | 11.1% | 576 ms |
@@ -103,14 +103,14 @@ wideband audio, the best case. **Phone:** a real streaming recogniser on
 | Silero VAD + 1000ms timer | 10.1% | 0.0% | 1024 ms |
 | punctuation heuristic, bare | 47.0% | 4.5% | 416 ms |
 | punctuation + 200ms silence gate | 20.2% | 8.6% | 384 ms |
-| **text model v1.1 + 200ms gate, p≥0.3** | 10.1% | 34.3% | 832 ms |
+| **text model v1.1 + 200ms gate, p≥0.3** | 10.1% | 33.3% | 832 ms |
 | prosody classifier + gate, p≥0.5 | 25.8% | 20.2% | 288 ms |
-| prosody + text + gate, p≥0.5 | 21.7% | 19.7% | 336 ms |
+| prosody + text + gate, p≥0.5 | 22.2% | 19.7% | 352 ms |
 | **Deepgram Flux, as shipped** *(cloud, own recogniser)* | 9.6% | 12.1% | 544 ms |
 | Deepgram Flux, acting on its confidence at 0.5 | 19.2% | 9.1% | 320 ms |
 | Deepgram Nova-3 `speech_final`, default endpointing | 44.4% | 3.5% | 96 ms |
 | punctuation + gate, on Nova-3 transcripts | 21.7% | 18.7% | 288 ms |
-| text model + gate, p≥0.3, on Nova-3 transcripts | 10.6% | 48.5% | 2000 ms |
+| text model + gate, p≥0.3, on Nova-3 transcripts | 10.6% | 48.0% | 2000 ms |
 
 The systems built here read parakeet-mlx transcripts (a local recogniser)
 unless a row says Nova-3; Deepgram's own detectors hear the audio directly,
@@ -153,7 +153,7 @@ Deepgram's own detectors. Reading:
   where the punctuation heuristic lost 8.6. On the deployment
   condition the gated text model has **fewer cutoffs than the timer**
   (10.1% vs 17.2%) at the same median latency — the first
-  time it beats the timer on anything — and 34.3% of callers wait out the
+  time it beats the timer on anything — and 33.3% of callers wait out the
   fallback, so it is not a point to ship.
 - **The measurement instrument.** An eval that replays gold word timings
   and never calls a recogniser, so a run reproduces byte for byte and a
@@ -230,7 +230,7 @@ and [`results/conditions.md`](results/conditions.md).
   gated heuristic drops 3.5 points of cutoff and pays for it in holds
   (18.2%: Nova-3's interim results carry no punctuation until the
   segment is final). The text model holds exactly as it does on gold
-  (45.5% against 44.9%) — parakeet's lower hold rate was its
+  (44.4% against 46.0%) — parakeet's lower hold rate was its
   revisions handing the model extra strings to score, not better text. And
   Nova-3's own default endpointing, `speech_final`, cuts off 36.9% of
   turns: a pause detector, not a turn detector.
@@ -279,24 +279,24 @@ make reproduce                            # all of the above, then fail if a num
 ```
 
 The frozen eval set, the recogniser caches under `results/asr/`, and both
-models are committed, so the three commands above reproduce every number on
-this page. Verified on a fresh clone at commit `0baa88e` (2026-09-14):
-install, tests, the table, both CSVs' decision columns, the headline charts'
-points and this page came out identical; only the CPU inference-latency column
-moved. CI now repeats that check on every push (`make reproduce`): it
-regenerates the results and fails if any decision number, CSV or this page
+models are committed, so the commands above regenerate every number on this
+page. CI reproduces them on every push (`make reproduce`): it regenerates the
+results on a hosted runner and fails if any decision number, CSV or this page
 differs from what is committed.
 
-**Exact reproduction is per platform.** The deterministic baselines — the
-silence timers and the punctuation heuristic — reproduce on any machine. The
-two ONNX neural models (the text classifier and the prosody fusion) do not:
-onnxruntime's floating-point math differs across CPUs, which flips roughly one
-borderline turn in 198 (about half a point) between macOS and Linux. The
-committed numbers were measured on Apple Silicon, so the reproduction gate runs
-there; the lint-and-tests suite runs on both macOS and Linux. Two tests skip
-without the optional `data/raw/jfk.wav` sample, which is gitignored;
-`make sample` fetches it and checks its SHA256. To regenerate the inputs
-instead:
+**One caveat, stated because the charter requires it.** The deterministic
+systems — the silence timers and the punctuation heuristic — reproduce
+bit-for-bit on any machine. The two ONNX neural models (the text classifier,
+and the prosody fusion that reads its logit) do not: onnxruntime's
+floating-point math depends on the host CPU, and it flips about one borderline
+turn in 198 — roughly half a point on a rate — from one machine to another.
+The committed numbers for those two are the values GitHub's Linux and macOS
+runners both produce (they agree with each other), and the gate holds them
+there. A different machine, including the one these were first measured on, may
+land one neural-model turn to either side; nothing in the three findings
+depends on a turn that close to the line. Two tests skip without the optional
+`data/raw/jfk.wav` sample, which is gitignored; `make sample` fetches it and
+checks its SHA256. To regenerate the inputs instead:
 
 ```bash
 # recogniser caches (Apple Silicon; ~15 min per condition)

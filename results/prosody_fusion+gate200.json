@@ -21,9 +21,9 @@
   },
   "update_latency_ms": {
     "n": 12718,
-    "p50": 0.0016659614630043507,
-    "p95": 0.4345875699073071,
-    "p99": 0.8854169561527668,
+    "p50": 0.0014319999905865188,
+    "p95": 0.410324899997505,
+    "p99": 0.6601844600095318,
     "budget_ms": 20.0,
     "within_budget": true
   },
@@ -367,13 +367,13 @@
     {
       "turn_id": "ES2011a.A.777.62",
       "stratum": "ordinary",
-      "fired_at_ms": 2496.0,
+      "fired_at_ms": null,
       "true_end_ms": 2272.0,
       "cutoff": false,
-      "early_by_ms": -224.0,
-      "added_latency_ms": 224.0,
-      "false_hold": false,
-      "n_updates": 63
+      "early_by_ms": null,
+      "added_latency_ms": null,
+      "false_hold": true,
+      "n_updates": 118
     },
     {
       "turn_id": "ES2011a.C.1060.88",
@@ -2215,13 +2215,13 @@
     {
       "turn_id": "TS3006d.D.969.36",
       "stratum": "ordinary",
-      "fired_at_ms": null,
+      "fired_at_ms": 2752.0,
       "true_end_ms": 2528.0,
       "cutoff": false,
-      "early_by_ms": null,
-      "added_latency_ms": null,
-      "false_hold": true,
-      "n_updates": 126
+      "early_by_ms": -224.0,
+      "added_latency_ms": 224.0,
+      "false_hold": false,
+      "n_updates": 71
     },
     {
       "turn_id": "TS3006d.D.977.16",
@@ -2237,9 +2237,9 @@
   ],
   "inference_latency_ms": {
     "n": 917,
-    "p50": 0.5007910076528788,
-    "p95": 1.3734087813645581,
-    "p99": 4.854728830978286,
+    "p50": 0.4114059999977826,
+    "p95": 0.8095019999984742,
+    "p99": 1.1974074000016801,
     "budget_ms": 20.0
   },
   "model": "fusion"
