@@ -38,11 +38,18 @@ jobs:
       - run: make test
 
   # README.md claims the frozen eval set and the committed caches reproduce
-  # every number on any machine. This proves it on every push: regenerate the
+  # every published number. This proves it on every push: regenerate the
   # results from scratch, then fail if any decision number moved.
+  #
+  # On macOS, the platform the committed numbers were measured on. The
+  # deterministic baselines reproduce anywhere, but onnxruntime's neural
+  # inference is floating-point-dependent across CPUs and flips about one
+  # borderline turn in 198 between macOS and Linux (README, "How to reproduce").
+  # Exact reproduction is therefore pinned to the platform of record; the
+  # lint-and-tests job above already covers Linux.
   reproduce:
     name: every published number reproduces
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     needs: test
     steps:
       - uses: actions/checkout@v4

@@ -603,13 +603,21 @@ make reproduce                            # all of the above, then fail if a num
 
 The frozen eval set, the recogniser caches under `results/asr/`, and both
 models are committed, so the three commands above reproduce every number on
-this page on any machine. Verified on a fresh clone at commit `0baa88e`
-(2026-09-14): install, tests, the table, both CSVs' decision columns, the
-headline charts' points and this page came out identical; only the CPU
-inference-latency column moved. CI now repeats that check on every push:
-`make reproduce` regenerates the results on a clean Linux runner and fails if
-any decision number, CSV or this page differs from what is committed. Two
-tests skip without the optional `data/raw/jfk.wav` sample, which is gitignored;
+this page. Verified on a fresh clone at commit `0baa88e` (2026-09-14):
+install, tests, the table, both CSVs' decision columns, the headline charts'
+points and this page came out identical; only the CPU inference-latency column
+moved. CI now repeats that check on every push (`make reproduce`): it
+regenerates the results and fails if any decision number, CSV or this page
+differs from what is committed.
+
+**Exact reproduction is per platform.** The deterministic baselines — the
+silence timers and the punctuation heuristic — reproduce on any machine. The
+two ONNX neural models (the text classifier and the prosody fusion) do not:
+onnxruntime's floating-point math differs across CPUs, which flips roughly one
+borderline turn in 198 (about half a point) between macOS and Linux. The
+committed numbers were measured on Apple Silicon, so the reproduction gate runs
+there; the lint-and-tests suite runs on both macOS and Linux. Two tests skip
+without the optional `data/raw/jfk.wav` sample, which is gitignored;
 `make sample` fetches it and checks its SHA256. To regenerate the inputs
 instead:
 
