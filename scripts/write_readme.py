@@ -323,6 +323,8 @@ def main() -> int:
 
     readme = f"""# SARA — Semantic End-of-Turn Detection for Voice Agents
 
+[![ci](https://github.com/NandithReddy/project-sara/actions/workflows/ci.yml/badge.svg)](https://github.com/NandithReddy/project-sara/actions/workflows/ci.yml)
+
 When you talk to an automated phone agent it has to guess the moment you have
 finished speaking. Guess too early and it talks over you (*"my order number
 is… umm…"*); guess too late and you get dead air after a short answer
@@ -595,16 +597,29 @@ uv run python scripts/run_baselines.py    # the table, ~1 min
 uv run python -m eval.sweep               # results/tradeoff.png, ~2 min
 uv run python -m eval.conditions          # results/conditions.png, ~5 min
 make readme                               # the two headline charts and this page
+
+make reproduce                            # all of the above, then fail if a number moved
 ```
 
 The frozen eval set, the recogniser caches under `results/asr/`, and both
-models are committed, so the three commands above reproduce every number on
-this page on any machine. Verified on a fresh clone at commit `0baa88e`
-(2026-09-14): install, tests, the table, both CSVs' decision columns, the
-headline charts' points and this page came out identical; only the CPU
-inference-latency column moved. Two tests skip without the optional
-`data/raw/jfk.wav` sample, which is gitignored. To regenerate the inputs
-instead:
+models are committed, so the commands above regenerate every number on this
+page. CI reproduces them on every push (`make reproduce`): it regenerates the
+results on a hosted runner and fails if any decision number, CSV or this page
+differs from what is committed.
+
+**One caveat, stated because the charter requires it.** The deterministic
+systems — the silence timers and the punctuation heuristic — reproduce
+bit-for-bit on any machine. The two ONNX neural models (the text classifier,
+and the prosody fusion that reads its logit) do not: onnxruntime's
+floating-point math depends on the host CPU, and it flips about one borderline
+turn in 198 — roughly half a point on a rate — from one machine to another.
+The committed numbers for those two are the values GitHub's Linux and macOS
+runners both produce (they agree with each other), and the gate holds them
+there. A different machine, including the one these were first measured on, may
+land one neural-model turn to either side; nothing in the three findings
+depends on a turn that close to the line. Two tests skip without the optional
+`data/raw/jfk.wav` sample, which is gitignored; `make sample` fetches it and
+checks its SHA256. To regenerate the inputs instead:
 
 ```bash
 # recogniser caches (Apple Silicon; ~15 min per condition)
@@ -654,6 +669,13 @@ The engineering charter — what is forbidden, and why — is
 [`ENGINEERING.md`](ENGINEERING.md). Inbound calls only; any human test subject
 is told they are talking to an automated system and that audio is recorded;
 dataset licences are in [`data/README.md`](data/README.md).
+
+## Licence
+
+The code is MIT ([`LICENSE`](LICENSE)). The committed data and models keep
+their own licences: the AMI-derived eval set and everything trained on AMI are
+CC BY 4.0 ([`data/README.md`](data/README.md)), Silero VAD is MIT, and the text
+model's base is Apache 2.0 ([`models/README.md`](models/README.md)).
 
 ## Glossary
 

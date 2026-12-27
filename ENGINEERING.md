@@ -95,6 +95,12 @@ These exist because violating them silently invalidates the entire project.
 ## 5. Tech Constraints
 
 - **Python 3.12**, `uv` or `venv`. Pinned versions in `requirements.txt`.
+  Pins are compiled with `uv pip compile --universal` (`make compile`), so the
+  platform markers in `requirements.in` survive into the pins. Compiling
+  without it pins for the machine it runs on: the Apple-only parakeet-mlx stack
+  was pinned unconditionally and `make install` failed on Linux. CI installs on
+  Linux and macOS, and `make audit` checks both pin sets for known
+  vulnerabilities.
 - **EOT inference must run on CPU in <20ms per update.** This is a hard
   constraint, not a goal. A model that needs a GPU at inference is useless
   in a phone pipeline. Measure and log this on every eval run.

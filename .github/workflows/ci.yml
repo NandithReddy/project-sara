@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint and the full test suite, on Linux (the "any machine" claim) and on
+  # Apple Silicon (the only platform with the live path's parakeet-mlx).
+  test:
+    name: lint and tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements*.txt
+
+      - run: make install
+      - run: make lint
+      # The optional sample, so the two VAD tests on real speech run here
+      # instead of skipping.
+      - run: make sample
+      - run: make test
+
+  # README claims the frozen eval set and the committed caches reproduce every
+  # published number. This proves it on every push: regenerate the results from
+  # scratch, then fail if any decision number, CSV or README line moved.
+  #
+  # The committed neural-model numbers are the ones hosted runners produce
+  # (Linux and macOS agree); a local machine can differ by about one borderline
+  # turn in onnxruntime's float math (README, "One caveat"). Gating on
+  # ubuntu-latest holds them to that portable value; lint-and-tests covers both
+  # OSes above.
+  reproduce:
+    name: every published number reproduces
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: requirements*.txt
+
+      - run: make install
+      - run: make reproduce
